@@ -1,0 +1,7 @@
+# Copier vers /etc/caddy/Caddyfile et remplacer le domaine.
+# Caddy gère HTTPS (Let's Encrypt) et WebSocket automatiquement.
+
+jeu.example.com {
+	encode gzip zstd
+	reverse_proxy 127.0.0.1:3458
+}

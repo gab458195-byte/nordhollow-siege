@@ -1,0 +1,6 @@
+.git
+deploy
+*.md
+LANCER-JEU.bat
+.env
+.env.*

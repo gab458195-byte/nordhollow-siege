@@ -1,0 +1,1522 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --screen-scale: 1;
+  --user-screen-scale: 0.75;
+  --skyrim-gold: #c9a227;
+  --skyrim-gold-light: #e8c84a;
+  --skyrim-stone: #3a3a3a;
+  --skyrim-stone-light: #5c5c5c;
+  --skyrim-ice: #a8c8d8;
+  --skyrim-blood: #8b1a1a;
+  --frag-cyan: #00e5ff;
+  --frag-magenta: #ff2d6a;
+  --frag-lime: #b8ff00;
+  --bg-dark: #0d1117;
+  --panel-bg: rgba(20, 24, 32, 0.92);
+  --border-glow: 0 0 12px rgba(201, 162, 39, 0.4);
+}
+
+body.playing-game {
+  --screen-scale: var(--user-screen-scale);
+}
+
+body {
+  overflow: hidden;
+  background: var(--bg-dark);
+  font-family: 'Rajdhani', sans-serif;
+  color: #e8e4dc;
+  cursor: default;
+}
+
+#game-container {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100vw * var(--screen-scale, 1));
+  height: calc(100vh * var(--screen-scale, 1));
+  box-shadow: 0 0 0 9999px var(--bg-dark);
+}
+
+#game-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hidden { display: none !important; }
+
+/* ── HUD Frag Pro × Skyrim ── */
+#hud {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100vw * var(--screen-scale, 1));
+  height: calc(100vh * var(--screen-scale, 1));
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-top {
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px 24px;
+  gap: 16px;
+}
+
+.btn-pause {
+  pointer-events: auto;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--frag-cyan);
+  background: var(--panel-bg);
+  color: var(--frag-cyan);
+  font-size: 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+  transition: transform 0.15s, background 0.15s;
+  flex-shrink: 0;
+}
+
+.btn-pause:hover {
+  background: rgba(0, 229, 255, 0.12);
+  transform: scale(1.06);
+}
+
+.hud-panel {
+  background: var(--panel-bg);
+  border: 2px solid var(--skyrim-gold);
+  border-radius: 4px;
+  padding: 8px 16px;
+  box-shadow: var(--border-glow), inset 0 1px 0 rgba(255,255,255,0.05);
+  min-width: 120px;
+}
+
+.hud-label {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  color: var(--skyrim-gold);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+#hearts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 280px;
+}
+
+.heart {
+  width: 18px;
+  height: 18px;
+  font-size: 16px;
+  line-height: 1;
+  filter: drop-shadow(0 0 4px var(--frag-magenta));
+}
+
+.heart.empty { opacity: 0.25; filter: none; }
+
+.heart.bonus {
+  font-size: 14px;
+  filter: drop-shadow(0 0 4px var(--skyrim-gold));
+}
+
+#wave-num {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--frag-cyan);
+  text-shadow: 0 0 10px var(--frag-cyan);
+  line-height: 1;
+}
+
+.sub { display: block; font-size: 13px; color: var(--skyrim-ice); margin-top: 2px; }
+
+#coins {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--skyrim-gold-light);
+}
+
+.coin-icon { font-size: 20px; margin-left: 4px; }
+
+.hud-bottom {
+  position: absolute;
+  bottom: 20px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.weapon-panel { min-width: 220px; }
+
+.power-panel {
+  min-width: 200px;
+  max-width: 260px;
+  margin-left: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.power-panel.ready {
+  border-color: var(--frag-cyan);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+.power-panel.active-buff {
+  border-color: var(--skyrim-gold-light);
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+  animation: powerBuffPulse 1.2s ease-in-out infinite;
+}
+
+.power-panel.power-cast {
+  animation: powerCastPop 0.45s ease-out;
+}
+
+@keyframes powerBuffPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(212, 175, 55, 0.35); }
+  50% { box-shadow: 0 0 22px rgba(255, 200, 80, 0.65); }
+}
+
+@keyframes powerCastPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.power-screen-fx {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+}
+
+.power-screen-fx.fx-war-cry {
+  background: radial-gradient(circle at 50% 55%, rgba(255, 170, 68, 0.35) 0%, transparent 55%);
+  animation: screenFxWarCry 0.75s ease-out forwards;
+}
+
+.power-screen-fx.fx-frost {
+  background: radial-gradient(circle at 50% 50%, rgba(136, 221, 255, 0.4) 0%, transparent 60%);
+  animation: screenFxFrost 0.85s ease-out forwards;
+}
+
+.power-screen-fx.fx-nova {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 100, 50, 0.45) 0%, transparent 55%);
+  animation: screenFxNova 0.65s ease-out forwards;
+}
+
+.power-screen-fx.fx-shadow {
+  background: radial-gradient(circle at 50% 60%, rgba(120, 40, 200, 0.4) 0%, transparent 50%);
+  animation: screenFxShadow 0.55s ease-out forwards;
+}
+
+.power-screen-fx.fx-heal {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 220, 100, 0.38) 0%, transparent 55%);
+  animation: screenFxHeal 0.7s ease-out forwards;
+}
+
+@keyframes screenFxWarCry {
+  0% { opacity: 0; transform: scale(0.85); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+@keyframes screenFxFrost {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; filter: blur(2px); }
+}
+
+@keyframes screenFxNova {
+  0% { opacity: 0; transform: scale(0.6); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+
+@keyframes screenFxShadow {
+  0% { opacity: 0; }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+@keyframes screenFxHeal {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+#power-name {
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  color: var(--skyrim-gold-light);
+  display: block;
+}
+
+.power-desc {
+  font-size: 11px;
+  line-height: 1.3;
+  margin-top: 2px;
+  opacity: 0.85;
+}
+
+.power-bar {
+  margin-top: 6px;
+  height: 5px;
+  background: var(--skyrim-stone);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#power-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--frag-cyan), var(--skyrim-gold-light));
+  transition: width 0.1s linear;
+}
+
+.power-panel:not(.ready) #power-fill {
+  background: linear-gradient(90deg, #556677, #8899aa);
+}
+
+#power-key {
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+#weapon-name {
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  color: var(--skyrim-gold);
+}
+
+.ammo-bar {
+  margin-top: 6px;
+  height: 6px;
+  background: var(--skyrim-stone);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#ammo-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--frag-lime), var(--frag-cyan));
+  transition: width 0.15s;
+}
+
+#boosters-active {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.booster-badge {
+  background: rgba(0, 229, 255, 0.15);
+  border: 1px solid var(--frag-cyan);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--frag-cyan);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--ch-size, 24px);
+  height: var(--ch-size, 24px);
+  font-size: 24px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 0 6px var(--frag-magenta), 0 0 2px #000;
+  pointer-events: none;
+  line-height: 1;
+  opacity: 0.85;
+  z-index: 20;
+}
+
+#crosshair.style-plus .crosshair-glyph { display: none; }
+#crosshair.style-cross .crosshair-glyph { display: none; }
+#crosshair.style-dot .crosshair-glyph { display: none; }
+#crosshair.style-circle .crosshair-glyph { display: none; }
+
+#crosshair.style-plus::before,
+#crosshair.style-plus::after,
+#crosshair.style-cross::before,
+#crosshair.style-cross::after,
+#crosshair.style-dot::before,
+#crosshair.style-circle::before,
+#crosshair.style-circle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: currentColor;
+  box-shadow: 0 0 6px var(--frag-magenta), 0 0 2px #000;
+}
+
+#crosshair.style-cross::before {
+  width: 2px;
+  height: var(--ch-size, 24px);
+}
+
+#crosshair.style-cross::after {
+  width: var(--ch-size, 24px);
+  height: 2px;
+}
+
+#crosshair.style-dot::before {
+  width: calc(var(--ch-size, 24px) * 0.2);
+  height: calc(var(--ch-size, 24px) * 0.2);
+  border-radius: 50%;
+}
+
+#crosshair.style-circle::before {
+  width: var(--ch-size, 24px);
+  height: var(--ch-size, 24px);
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid currentColor;
+  box-shadow: none;
+}
+
+#crosshair.style-circle::after {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+}
+
+.crosshair-options {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.crosshair-preview-box {
+  position: relative;
+  height: 120px;
+  margin: 12px 0;
+  background: radial-gradient(circle at center, #2a3545 0%, #0d1117 100%);
+  border: 2px solid var(--skyrim-gold);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.crosshair-preview {
+  position: relative;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  text-shadow: 0 0 6px var(--frag-cyan), 0 0 2px #000;
+  line-height: 1;
+}
+
+.crosshair-preview.style-plus .crosshair-glyph { display: inline; }
+.crosshair-preview.style-cross .crosshair-glyph { display: none; }
+.crosshair-preview.style-dot .crosshair-glyph { display: none; }
+.crosshair-preview.style-circle .crosshair-glyph { display: none; }
+
+.crosshair-preview.style-cross::before,
+.crosshair-preview.style-cross::after,
+.crosshair-preview.style-dot::before,
+.crosshair-preview.style-circle::before,
+.crosshair-preview.style-circle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: currentColor;
+  box-shadow: 0 0 6px var(--frag-cyan), 0 0 2px #000;
+}
+
+.crosshair-preview.style-cross::before { width: 2px; height: var(--ch-size, 24px); }
+.crosshair-preview.style-cross::after { width: var(--ch-size, 24px); height: 2px; }
+.crosshair-preview.style-dot::before {
+  width: calc(var(--ch-size, 24px) * 0.2);
+  height: calc(var(--ch-size, 24px) * 0.2);
+  border-radius: 50%;
+}
+.crosshair-preview.style-circle::before {
+  width: var(--ch-size, 24px);
+  height: var(--ch-size, 24px);
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid currentColor;
+  box-shadow: none;
+}
+.crosshair-preview.style-circle::after {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+}
+
+.crosshair-preview-hint {
+  margin-top: 12px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.crosshair-style-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.crosshair-style-btn {
+  padding: 6px 12px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(201, 162, 39, 0.4);
+  border-radius: 4px;
+  color: #ccc;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='3' fill='%23c9a227'/%3E%3Cpath d='M12 2v4M12 18v4M2 12h4M18 12h4' stroke='%23c9a227' stroke-width='1.5'/%3E%3C/svg%3E") 12 12, crosshair;
+}
+
+.crosshair-style-btn.active {
+  border-color: var(--skyrim-gold);
+  color: var(--skyrim-gold);
+  background: rgba(201, 162, 39, 0.15);
+}
+
+/* Curseur nordique dans les menus */
+body.menu-open {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='4' fill='none' stroke='%23c9a227' stroke-width='1.5'/%3E%3Cpath d='M14 2v6M14 20v6M2 14h6M20 14h6' stroke='%23c9a227' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='1.5' fill='%23c9a227'/%3E%3C/svg%3E") 14 14, crosshair;
+}
+
+body.menu-open button,
+body.menu-open .mode-btn,
+body.menu-open .combat-mode-btn,
+body.menu-open .shop-tab,
+body.menu-open .crosshair-style-btn,
+body.menu-open input,
+body.menu-open label,
+body.menu-open a {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M8 4l12 8-5 1 3 7-4-2-3 5-3-19z' fill='%23c9a227' stroke='%23fff' stroke-width='0.5'/%3E%3C/svg%3E") 4 4, pointer;
+}
+
+body.playing-game {
+  cursor: none;
+}
+
+.btn-pvp {
+  border-color: var(--skyrim-blood) !important;
+  color: #ff8866 !important;
+}
+
+.pvp-status {
+  text-align: center;
+  padding: 8px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  font-size: 14px;
+}
+
+.pvp-status.error {
+  background: rgba(139, 26, 26, 0.2);
+  border-color: var(--skyrim-blood);
+  color: #ff8866;
+}
+
+.pvp-status.ok {
+  background: rgba(68, 255, 136, 0.08);
+  border-color: #44ff88;
+}
+
+.pvp-lobby-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 640px) {
+  .pvp-lobby-grid { grid-template-columns: 1fr; }
+}
+
+.pvp-section {
+  padding: 12px;
+  border: 1px solid rgba(201, 162, 39, 0.25);
+  border-radius: 8px;
+}
+
+.pvp-join-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pvp-code-input {
+  flex: 1;
+  padding: 10px;
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.4);
+  border: 2px solid var(--skyrim-gold);
+  border-radius: 6px;
+  color: #fff;
+  font-family: 'Rajdhani', sans-serif;
+}
+
+.pvp-room-display {
+  margin-top: 10px;
+  font-size: 16px;
+  color: var(--skyrim-gold);
+}
+
+.pvp-players-list {
+  margin: 12px 0;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+  min-height: 48px;
+}
+
+.pvp-player-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pvp-player-row.ready { color: #44ff88; }
+
+.wallet-hint {
+  text-align: center;
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--skyrim-gold);
+  background: rgba(201, 162, 39, 0.1);
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  border-radius: 6px;
+}
+
+.records-modes {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(201, 162, 39, 0.25);
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+#boss-bar {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 400px;
+  text-align: center;
+}
+
+#boss-name {
+  font-family: 'Cinzel', serif;
+  color: var(--skyrim-blood);
+  font-size: 16px;
+  text-shadow: 0 0 8px #ff0000;
+}
+
+.boss-hp {
+  margin-top: 6px;
+  height: 14px;
+  background: var(--skyrim-stone);
+  border: 2px solid var(--skyrim-blood);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+#boss-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #8b1a1a, #ff4444);
+  transition: width 0.2s;
+}
+
+#damage-flash {
+  position: fixed;
+  inset: 0;
+  background: rgba(139, 26, 26, 0);
+  pointer-events: none;
+  transition: background 0.1s;
+}
+
+#damage-flash.hit {
+  background: rgba(139, 26, 26, 0.45);
+}
+
+/* ── Menus ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 14, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.shop-overlay {
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  pointer-events: none;
+  padding: 0;
+}
+
+.shop-overlay:not(.hidden) {
+  pointer-events: auto;
+}
+
+.shop-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 14, 0.75);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.shop-overlay:not(.hidden) .shop-backdrop {
+  opacity: 1;
+}
+
+.shop-sheet {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 100%);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(145deg, #1a1f2e 0%, #0d1117 100%);
+  border: 3px solid var(--skyrim-gold);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--border-glow), 0 -10px 40px rgba(0,0,0,0.5);
+  transform: translateY(0);
+  transition: transform 0.25s ease;
+  pointer-events: auto;
+}
+
+.shop-sheet.dismissing {
+  transition: transform 0.2s ease;
+}
+
+.shop-drag-handle {
+  flex-shrink: 0;
+  padding: 12px 16px 8px;
+  text-align: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.shop-drag-handle:active {
+  cursor: grabbing;
+}
+
+.shop-handle-bar {
+  display: block;
+  width: 48px;
+  height: 5px;
+  margin: 0 auto 8px;
+  background: var(--skyrim-stone-light);
+  border-radius: 3px;
+}
+
+.shop-handle-hint {
+  display: block;
+  font-size: 12px;
+  color: #888;
+  letter-spacing: 0.5px;
+}
+
+.shop-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 24px 12px;
+  text-align: center;
+  -webkit-overflow-scrolling: touch;
+}
+
+.shop-scroll h2 {
+  margin-bottom: 12px;
+}
+
+.shop-character-preview {
+  width: 100%;
+  height: 240px;
+  min-height: 240px;
+  margin-bottom: 16px;
+  border: 3px solid #a8c8e0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f8fbff 0%, #e0eef8 50%, #d0e4f8 100%);
+  box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.8), 0 4px 12px rgba(0,0,0,0.15);
+  image-rendering: pixelated;
+  position: relative;
+}
+
+.shop-character-preview canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.shop-footer {
+  flex-shrink: 0;
+  padding: 12px 24px 20px;
+  border-top: 1px solid var(--skyrim-stone-light);
+  background: linear-gradient(180deg, rgba(13,17,23,0.9), #0d1117);
+}
+
+.shop-footer .btn-secondary {
+  margin: 0;
+}
+
+.menu-frame {
+  background: linear-gradient(145deg, #1a1f2e 0%, #0d1117 100%);
+  border: 3px solid var(--skyrim-gold);
+  border-radius: 8px;
+  padding: 40px 48px;
+  text-align: center;
+  box-shadow: var(--border-glow), 0 20px 60px rgba(0,0,0,0.6);
+  max-width: 520px;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--skyrim-gold) rgba(0, 0, 0, 0.35);
+}
+
+.menu-frame::-webkit-scrollbar {
+  width: 10px;
+}
+
+.menu-frame::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+  margin: 4px 0;
+}
+
+.menu-frame::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--skyrim-gold), #8a6a20);
+  border-radius: 4px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+}
+
+.menu-frame::-webkit-scrollbar-thumb:hover {
+  background: var(--skyrim-gold-light, #e0c060);
+}
+
+.menu-frame.wide {
+  max-width: 720px;
+  width: min(720px, 100%);
+}
+
+.title {
+  font-family: 'Cinzel', serif;
+  font-size: 42px;
+  color: var(--skyrim-gold);
+  text-shadow: 0 0 20px rgba(201, 162, 39, 0.5);
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: var(--skyrim-ice);
+  margin-bottom: 32px;
+  font-size: 16px;
+}
+
+h2 {
+  font-family: 'Cinzel', serif;
+  color: var(--skyrim-gold);
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+
+h3 {
+  font-family: 'Cinzel', serif;
+  color: var(--frag-cyan);
+  margin-bottom: 12px;
+  font-size: 18px;
+  text-align: left;
+}
+
+.btn-primary, .btn-secondary {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 14px 24px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--skyrim-gold), #8b6914);
+  color: #0d1117;
+  box-shadow: 0 4px 0 #5c4a0f, 0 0 20px rgba(201, 162, 39, 0.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #5c4a0f, 0 0 30px rgba(201, 162, 39, 0.5);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--frag-cyan);
+  border: 2px solid var(--frag-cyan);
+}
+
+.btn-secondary:hover {
+  background: rgba(0, 229, 255, 0.1);
+  transform: translateY(-1px);
+}
+
+.controls-hint {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--skyrim-stone-light);
+  font-size: 13px;
+  color: #888;
+}
+
+.controls-hint strong { color: var(--skyrim-gold-light); }
+
+/* Shop */
+.coins-display {
+  font-size: 22px;
+  margin-bottom: 20px;
+  color: var(--skyrim-gold-light);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.shop-item {
+  background: rgba(30, 35, 48, 0.9);
+  border: 2px solid var(--skyrim-stone-light);
+  border-radius: 6px;
+  padding: 14px;
+  transition: border-color 0.2s;
+}
+
+.shop-item.owned { border-color: var(--frag-lime); }
+.shop-item.equipped { border-color: var(--frag-cyan); box-shadow: 0 0 12px rgba(0,229,255,0.3); }
+.shop-item.locked { opacity: 0.6; }
+.shop-item.recipe-locked { opacity: 0.72; }
+
+.alchemy-hint {
+  text-align: center;
+  color: #aaa;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 24px 12px;
+}
+
+.alchemy-section-title {
+  font-family: 'Cinzel', serif;
+  color: var(--skyrim-gold-light);
+  font-size: 16px;
+  margin: 16px 0 10px;
+}
+
+.alchemy-inv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.alchemy-inv-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  background: rgba(20, 28, 38, 0.85);
+  border: 1px solid var(--skyrim-stone-light);
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.alchemy-inv-item.empty { opacity: 0.45; }
+.alchemy-inv-icon { font-size: 22px; }
+.alchemy-inv-name { color: #bbb; font-size: 12px; }
+.alchemy-inv-item strong { color: var(--skyrim-gold-light); }
+
+.alchemy-slots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+.alchemy-slot {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #ccc;
+}
+
+.alchemy-plus {
+  color: var(--skyrim-gold);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.alchemy-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.shop-item h4 {
+  font-family: 'Cinzel', serif;
+  color: var(--skyrim-gold);
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.shop-item p { font-size: 13px; color: #aaa; margin-bottom: 8px; }
+
+.shop-item .price { color: var(--skyrim-gold-light); font-weight: 700; }
+
+.shop-item button {
+  width: 100%;
+  padding: 8px;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  background: var(--frag-cyan);
+  color: #0d1117;
+}
+
+.shop-item button:disabled {
+  background: var(--skyrim-stone);
+  color: #666;
+  cursor: not-allowed;
+}
+
+.shop-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.shop-tab {
+  flex: 1;
+  padding: 10px 16px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border: 2px solid var(--skyrim-stone-light);
+  background: transparent;
+  color: #aaa;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.shop-tab.active {
+  border-color: var(--frag-cyan);
+  color: var(--frag-cyan);
+  background: rgba(0, 229, 255, 0.08);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+}
+
+.skin-preview {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  height: 24px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.skin-preview span {
+  flex: 1;
+}
+
+.skin-tag {
+  display: block;
+  font-size: 11px;
+  color: var(--skyrim-gold);
+  letter-spacing: 1px;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.armor-tag {
+  display: block;
+  font-size: 11px;
+  color: var(--skyrim-ice);
+  letter-spacing: 1px;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.armor-stats,
+.skin-power-hint {
+  font-size: 13px;
+  color: var(--frag-lime);
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+/* Daily */
+.daily-section {
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.gift-box {
+  background: rgba(201, 162, 39, 0.1);
+  border: 2px dashed var(--skyrim-gold);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+}
+
+.challenge-card {
+  background: rgba(30, 35, 48, 0.9);
+  border-left: 4px solid var(--frag-magenta);
+  padding: 12px 16px;
+  margin-bottom: 10px;
+  border-radius: 0 6px 6px 0;
+}
+
+.challenge-card.done { border-left-color: var(--frag-lime); opacity: 0.7; }
+
+.challenge-card .progress {
+  height: 6px;
+  background: var(--skyrim-stone);
+  border-radius: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.challenge-card .progress-fill {
+  height: 100%;
+  background: var(--frag-magenta);
+  transition: width 0.3s;
+}
+
+.challenge-card.done .progress-fill { background: var(--frag-lime); }
+
+.challenge-reward {
+  font-size: 12px;
+  color: var(--skyrim-gold);
+  margin-top: 4px;
+}
+
+/* Nouveautés */
+.records-panel {
+  background: rgba(0, 229, 255, 0.06);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.6;
+}
+
+.records-panel.small { margin: 12px 0 20px; font-size: 13px; }
+
+.records-beat {
+  color: var(--skyrim-gold-light);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.mode-select { margin-bottom: 16px; text-align: left; }
+.section-label { font-size: 13px; color: var(--frag-cyan); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+
+.mode-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mode-btn {
+  flex: 1 1 calc(50% - 8px);
+  min-width: 120px;
+  padding: 10px 12px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  border: 2px solid var(--skyrim-stone-light);
+  background: rgba(20, 24, 32, 0.8);
+  color: #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.mode-btn.active {
+  border-color: var(--frag-cyan);
+  color: var(--frag-cyan);
+  background: rgba(0, 229, 255, 0.1);
+}
+
+.mode-btn small { display: block; font-weight: 500; font-size: 11px; color: #888; margin-top: 2px; }
+
+.hit-marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 21;
+  color: #ffff88;
+  font-size: 28px;
+  font-weight: 700;
+  text-shadow: 0 0 8px #ffaa00;
+  pointer-events: none;
+  animation: hitPop 0.25s ease-out;
+}
+
+.hit-marker.headshot { color: #ff4444; font-size: 34px; }
+
+@keyframes hitPop {
+  0% { transform: translate(-50%, -50%) scale(1.6); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+.reload-indicator {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel-bg);
+  border: 1px solid var(--frag-cyan);
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--frag-cyan);
+}
+
+.wave-modifier {
+  position: fixed;
+  top: 80px;
+  left: 24px;
+  background: var(--panel-bg);
+  border: 2px solid var(--frag-magenta);
+  padding: 8px 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  z-index: 11;
+  pointer-events: none;
+}
+
+.storm-timer {
+  position: fixed;
+  top: 80px;
+  right: 80px;
+  background: var(--panel-bg);
+  border: 2px solid var(--skyrim-gold);
+  padding: 8px 14px;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--skyrim-gold-light);
+  z-index: 11;
+  pointer-events: none;
+}
+
+.shop-weapon-preview {
+  width: 100%;
+  height: 140px;
+  margin-bottom: 12px;
+  border: 2px solid var(--skyrim-gold);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d1117;
+}
+
+.option-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 14px 0;
+  font-size: 16px;
+}
+
+.option-row input[type="range"] { width: 55%; }
+
+.option-select {
+  min-width: 180px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--skyrim-gold);
+  background: rgba(0, 0, 0, 0.35);
+  color: #e8e4dc;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.tutorial-list {
+  text-align: left;
+  margin: 0 0 20px 24px;
+  line-height: 1.8;
+  color: #ccc;
+}
+
+.tutorial-list strong { color: var(--skyrim-gold-light); }
+
+.title-intro {
+  background: radial-gradient(ellipse at center, rgba(10, 18, 32, 0.92) 0%, rgba(0, 0, 0, 0.98) 100%);
+  justify-content: center;
+  z-index: 300;
+}
+
+.title-intro-text {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  font-weight: 700;
+  color: var(--skyrim-gold-light);
+  text-shadow: 0 0 40px rgba(201, 162, 39, 0.5), 0 4px 12px #000;
+  animation: titleFadeIn 2.2s ease-out forwards;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.title-intro-sub {
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  color: #aab8c8;
+  margin-top: 1rem;
+  animation: titleFadeIn 2.5s ease-out 0.6s forwards;
+  opacity: 0;
+  text-align: center;
+}
+
+@keyframes titleFadeIn {
+  0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+  40% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.title-intro.fade-out {
+  animation: titleFadeOut 0.9s ease-in forwards;
+}
+
+@keyframes titleFadeOut {
+  to { opacity: 0; pointer-events: none; }
+}
+
+.scroll-frame { max-width: 620px; }
+
+.combat-mode-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.combat-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 10px;
+  border: 2px solid rgba(201, 162, 39, 0.35);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+
+.combat-mode-btn:hover {
+  border-color: var(--skyrim-gold);
+  background: rgba(201, 162, 39, 0.08);
+}
+
+.combat-mode-btn.selected {
+  border-color: var(--skyrim-gold-light);
+  background: rgba(201, 162, 39, 0.18);
+  box-shadow: 0 0 12px rgba(201, 162, 39, 0.25);
+}
+
+.combat-mode-icon { font-size: 28px; line-height: 1; }
+.combat-mode-label { font-family: 'Cinzel', serif; font-size: 17px; font-weight: 700; color: var(--skyrim-gold-light); }
+.combat-mode-desc { font-size: 13px; opacity: 0.85; text-align: center; line-height: 1.3; }
+
+.scroll-lore {
+  text-align: left;
+  line-height: 1.75;
+  color: #c8d0dc;
+  margin-bottom: 1.25rem;
+  padding: 14px 18px;
+  background: rgba(40, 32, 20, 0.45);
+  border-left: 3px solid var(--skyrim-gold);
+  border-radius: 4px;
+}
+
+.scroll-lore p { margin: 0 0 10px; }
+.scroll-lore p:last-child { margin-bottom: 0; }
+
+.prologue-hint {
+  position: fixed;
+  bottom: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20, 24, 32, 0.88);
+  border: 2px solid var(--skyrim-gold);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 16px;
+  color: var(--skyrim-gold-light);
+  z-index: 15;
+  pointer-events: none;
+  box-shadow: var(--border-glow);
+}
+
+.prologue-cinematic {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: transparent;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.prologue-cinematic.visible {
+  opacity: 1;
+}
+
+.prologue-cinematic canvas {
+  display: none;
+}
+
+.prologue-cinematic-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.65) 100%);
+}
+
+.prologue-cinematic-sub {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  width: min(92vw, 720px);
+  margin: 0;
+  padding: 14px 22px;
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: clamp(15px, 2.2vw, 20px);
+  line-height: 1.45;
+  color: #f4ecd8;
+  background: rgba(8, 8, 16, 0.82);
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  border-radius: 8px;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.6);
+  z-index: 2;
+  min-height: 3.2em;
+}
+
+.prologue-cinematic-skip {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  z-index: 3;
+  pointer-events: auto;
+  padding: 8px 14px;
+  border: 1px solid rgba(201, 162, 39, 0.5);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--skyrim-gold);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.prologue-cinematic-skip:hover {
+  background: rgba(201, 162, 39, 0.15);
+}
+
+body.cinematic-active #hud {
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+body.cinematic-active #game-container {
+  filter: none;
+}
+
+.menu-scroll-hint {
+  font-size: 12px;
+  color: rgba(201, 162, 39, 0.65);
+  margin: 4px 0 8px;
+  letter-spacing: 0.5px;
+}
+
+@media (min-height: 820px) {
+  .menu-scroll-hint {
+    display: none;
+  }
+}
+
+.menu-frame { max-width: 560px; }

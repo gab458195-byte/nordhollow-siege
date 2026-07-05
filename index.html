@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nordhollow Siege — FPS Zombie</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-panel hearts-panel">
+        <span class="hud-label">Vitalité</span>
+        <div id="hearts"></div>
+      </div>
+      <div class="hud-panel wave-panel">
+        <span class="hud-label" id="wave-label">Vague</span>
+        <span id="wave-num">1</span>
+        <span id="enemies-left" class="sub">0 ennemis</span>
+      </div>
+      <div class="hud-panel coins-panel">
+        <span class="hud-label">Pièces</span>
+        <span id="coins">0</span>
+        <span class="coin-icon">🪙</span>
+      </div>
+      <button id="btn-pause" class="btn-pause" title="Pause (P)">⏸</button>
+    </div>
+    <div class="hud-bottom">
+      <div class="hud-panel weapon-panel">
+        <span id="weapon-name">Pistolet de fer</span>
+        <span id="skin-name" class="skin-tag">Guerrier du Nord</span>
+        <span id="armor-name" class="armor-tag">Tunique de cuir</span>
+        <div id="ammo-bar" class="ammo-bar"><div id="ammo-fill"></div></div>
+      </div>
+      <div id="power-panel" class="hud-panel power-panel">
+        <span class="hud-label">Pouvoir</span>
+        <span id="power-name">⚔ Cri de guerre</span>
+        <span id="power-desc" class="power-desc sub">Espace — capacité du personnage</span>
+        <div class="power-bar"><div id="power-fill"></div></div>
+        <span id="power-key" class="sub">Espace</span>
+      </div>
+      <div id="boosters-active"></div>
+    </div>
+    <div id="crosshair"><span class="crosshair-glyph">+</span></div>
+    <div id="hit-marker" class="hit-marker hidden">✕</div>
+    <div id="reload-indicator" class="reload-indicator hidden">Rechargement…</div>
+    <div id="wave-modifier" class="wave-modifier hidden"></div>
+    <div id="storm-timer" class="storm-timer hidden"></div>
+    <div id="boss-bar" class="hidden">
+      <span id="boss-name">Seigneur Mort-Vivant</span>
+      <div class="boss-hp"><div id="boss-hp-fill"></div></div>
+    </div>
+    <div id="damage-flash"></div>
+    <div id="power-screen-fx" class="power-screen-fx hidden" aria-hidden="true"></div>
+  </div>
+
+  <!-- Menu principal -->
+  <div id="main-menu" class="overlay">
+    <div class="menu-frame">
+      <h1 class="title">Nordhollow Siege</h1>
+      <p class="subtitle">FPS Zombie — Style Nordique & Arcade</p>
+      <div id="records-panel" class="records-panel"></div>
+      <div class="mode-select">
+        <p class="section-label">Mode de jeu</p>
+        <div id="mode-buttons" class="mode-buttons"></div>
+      </div>
+      <div class="mode-select">
+        <p class="section-label">Arène</p>
+        <div id="arena-buttons" class="mode-buttons"></div>
+      </div>
+      <div id="main-combat-select" class="mode-select hidden">
+        <p class="section-label">Style de combat</p>
+        <div id="main-combat-choice" class="combat-mode-choice">
+          <button type="button" id="btn-main-ranged" class="combat-mode-btn selected" data-mode="ranged">
+            <span class="combat-mode-icon">🔫</span>
+            <span class="combat-mode-label">Pistolets</span>
+          </button>
+          <button type="button" id="btn-main-melee" class="combat-mode-btn" data-mode="melee">
+            <span class="combat-mode-icon">⚔️</span>
+            <span class="combat-mode-label">Épées</span>
+          </button>
+        </div>
+      </div>
+      <p id="wallet-hint" class="wallet-hint hidden"></p>
+      <p class="menu-scroll-hint">↓ Faites défiler pour voir tous les boutons</p>
+      <button id="btn-resume-run" class="btn-primary hidden">Reprendre la partie</button>
+      <button id="btn-play" class="btn-primary">Commencer l'assaut</button>
+      <button id="btn-pvp" class="btn-secondary btn-pvp">⚔ Arène PVP</button>
+      <button id="btn-shop" class="btn-secondary">Armurerie & Équipement</button>
+      <button id="btn-daily" class="btn-secondary">Défis & Cadeaux</button>
+      <button id="btn-options" class="btn-secondary">Options</button>
+      <div class="controls-hint">
+        <p><strong>WASD</strong> Déplacer · <strong>Souris</strong> Viser · <strong>Clic</strong> Tirer · <strong>Espace</strong> Pouvoir · <strong>Shift</strong> Sprint · <strong>E</strong> Boutique · <strong>Échap</strong> Fermer</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boutique -->
+  <div id="shop-menu" class="overlay shop-overlay hidden">
+    <div id="shop-backdrop" class="shop-backdrop"></div>
+    <div id="shop-sheet" class="shop-sheet">
+      <div id="shop-drag-handle" class="shop-drag-handle">
+        <span class="shop-handle-bar"></span>
+        <span class="shop-handle-hint">↓ Glissez vers le bas pour fermer</span>
+      </div>
+      <div class="shop-scroll">
+        <h2>⚔ Armurerie du Nord</h2>
+        <p class="coins-display">Pièces : <span id="shop-coins">0</span> 🪙</p>
+        <div id="shop-character-preview" class="shop-character-preview" aria-label="Aperçu du personnage"></div>
+        <div id="shop-weapon-preview" class="shop-weapon-preview hidden" aria-label="Aperçu de l'arme"></div>
+        <div class="shop-tabs">
+          <button id="tab-weapons" class="shop-tab active">Armes</button>
+          <button id="tab-armors" class="shop-tab">Armures</button>
+          <button id="tab-skins" class="shop-tab">Skins</button>
+          <button id="tab-upgrades" class="shop-tab">Améliorations</button>
+          <button id="tab-alchemy" class="shop-tab">Alchimie</button>
+        </div>
+        <div id="shop-items" class="shop-grid"></div>
+      </div>
+      <div class="shop-footer">
+        <button id="btn-close-shop" class="btn-secondary">Fermer (Échap)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Défis & Cadeaux -->
+  <div id="daily-menu" class="overlay hidden">
+    <div class="menu-frame wide">
+      <h2>📜 Quêtes & Récompenses du jour</h2>
+      <div class="daily-section">
+        <h3>🎁 Cadeau quotidien</h3>
+        <div id="daily-gift-box" class="gift-box">
+          <p id="gift-status">Réclamez votre cadeau du jour !</p>
+          <button id="btn-claim-gift" class="btn-primary">Ouvrir le coffre</button>
+        </div>
+      </div>
+      <div class="daily-section">
+        <h3>⚡ Défis quotidiens</h3>
+        <div id="daily-challenges"></div>
+      </div>
+      <button id="btn-close-daily" class="btn-secondary">Fermer</button>
+    </div>
+  </div>
+
+  <!-- Entre-vagues -->
+  <div id="wave-clear" class="overlay hidden">
+    <div class="menu-frame">
+      <h2>Vague terminée !</h2>
+      <p id="wave-reward">+0 pièces de bonus</p>
+      <button id="btn-next-wave" class="btn-primary">Vague suivante</button>
+      <button id="btn-wave-shop" class="btn-secondary">Armurerie (E)</button>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause-menu" class="overlay hidden">
+    <div class="menu-frame">
+      <h2>⏸ Pause</h2>
+      <p class="subtitle">Le combat est suspendu</p>
+      <button id="btn-resume" class="btn-primary">Reprendre (P)</button>
+      <button id="btn-pause-shop" class="btn-secondary">Armurerie</button>
+      <button id="btn-pause-menu" class="btn-secondary">Menu principal</button>
+    </div>
+  </div>
+
+  <!-- Options -->
+  <div id="options-menu" class="overlay hidden">
+    <div class="menu-frame wide">
+      <h2>⚙ Options</h2>
+      <label class="option-row">Volume musique <input id="opt-music" type="range" min="0" max="1" step="0.05" value="0.42"></label>
+      <label class="option-row">Volume effets <input id="opt-sfx" type="range" min="0" max="1" step="0.05" value="0.82"></label>
+      <label class="option-row">Sensibilité souris <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+      <label class="option-row"><input id="opt-invert" type="checkbox"> Inverser axe Y</label>
+      <label class="option-row">Taille écran
+        <select id="opt-screen-scale" class="option-select">
+          <option value="1">Plein écran (100 %)</option>
+          <option value="0.85">Grand (85 %)</option>
+          <option value="0.75" selected>Moyen (75 %) — recommandé</option>
+          <option value="0.65">Petit (65 %)</option>
+        </select>
+      </label>
+      <p class="crosshair-preview-hint">Réduit la zone de jeu à l'écran (graphismes identiques, bandes noires).</p>
+      <div class="crosshair-options">
+        <p class="section-label">Viseur (point de tir)</p>
+        <div class="crosshair-preview-box">
+          <div id="crosshair-preview" class="crosshair-preview" aria-hidden="true"><span class="crosshair-glyph">+</span></div>
+          <p class="crosshair-preview-hint">Aperçu — le viseur indique où vous tirez</p>
+        </div>
+        <div id="crosshair-style-btns" class="crosshair-style-btns"></div>
+        <label class="option-row">Taille <input id="opt-crosshair-size" type="range" min="12" max="48" step="2" value="24"></label>
+        <label class="option-row">Opacité <input id="opt-crosshair-opacity" type="range" min="0.3" max="1" step="0.05" value="0.85"></label>
+        <label class="option-row">Couleur (vide = skin) <input id="opt-crosshair-color" type="color" value="#ffffff"></label>
+      </div>
+      <button id="btn-close-options" class="btn-secondary">Fermer</button>
+    </div>
+  </div>
+
+  <!-- Lobby PVP -->
+  <div id="pvp-lobby" class="overlay hidden">
+    <div class="menu-frame wide">
+      <h2>⚔ Arène PVP</h2>
+      <p class="subtitle">Duel sans ennemis — le gagnant reçoit 300 🪙 (non déduites de l'adversaire)</p>
+      <div id="pvp-status" class="pvp-status">Connexion au serveur…</div>
+      <div class="pvp-lobby-grid">
+        <div class="pvp-section">
+          <p class="section-label">Salon</p>
+          <button id="btn-pvp-create" class="btn-primary">Créer un salon</button>
+          <div class="pvp-join-row">
+            <input id="pvp-room-code" type="text" maxlength="6" placeholder="Code à 6 chiffres" class="pvp-code-input">
+            <button id="btn-pvp-join" class="btn-secondary">Rejoindre</button>
+          </div>
+          <p id="pvp-room-display" class="pvp-room-display hidden">Code du salon : <strong id="pvp-room-code-show"></strong></p>
+        </div>
+        <div class="pvp-section">
+          <p class="section-label">Style de combat (PVP uniquement)</p>
+          <div id="pvp-combat-choice" class="combat-mode-choice">
+            <button type="button" id="pvp-mode-ranged" class="combat-mode-btn selected" data-mode="ranged">
+              <span class="combat-mode-icon">🔫</span>
+              <span class="combat-mode-label">Pistolets</span>
+              <span class="combat-mode-desc">Indépendant de votre mode en vagues.</span>
+            </button>
+            <button type="button" id="pvp-mode-melee" class="combat-mode-btn" data-mode="melee">
+              <span class="combat-mode-icon">⚔️</span>
+              <span class="combat-mode-label">Épées</span>
+              <span class="combat-mode-desc">Même si vous jouez pistolets en survie.</span>
+            </button>
+          </div>
+        </div>
+        <div class="pvp-section">
+          <p class="section-label">Règles du duel</p>
+          <div id="pvp-rules-buttons" class="mode-buttons"></div>
+        </div>
+        <div class="pvp-section">
+          <p class="section-label">Arène</p>
+          <div id="pvp-arena-buttons" class="mode-buttons"></div>
+        </div>
+      </div>
+      <div id="pvp-players-list" class="pvp-players-list"></div>
+      <button id="btn-pvp-ready" class="btn-primary hidden">Prêt pour le duel</button>
+      <button id="btn-pvp-back" class="btn-secondary">Retour au menu</button>
+    </div>
+  </div>
+
+  <!-- Victoire campagne -->
+  <div id="campaign-victory" class="overlay hidden">
+    <div class="menu-frame wide">
+      <h2>🐉 Verminoth est vaincu !</h2>
+      <p class="subtitle">Le Nord est sauvé — vous avez accompli l'impossible.</p>
+      <p id="campaign-victory-reward">+500 pièces de gloire ajoutées à votre portefeuille</p>
+      <p>Score final : <strong id="campaign-victory-score">0</strong></p>
+      <button id="btn-campaign-endless" class="btn-primary">Continuer en mode Endless</button>
+      <button id="btn-campaign-menu" class="btn-secondary">Menu principal</button>
+    </div>
+  </div>
+
+  <!-- Victoire PVP -->
+  <div id="pvp-result" class="overlay hidden">
+    <div class="menu-frame">
+      <h2 id="pvp-result-title">Victoire !</h2>
+      <p id="pvp-result-msg">+300 pièces ajoutées à votre portefeuille</p>
+      <button id="btn-pvp-result-menu" class="btn-primary">Menu principal</button>
+    </div>
+  </div>
+
+  <!-- Intro titre -->
+  <div id="title-intro" class="overlay title-intro hidden">
+    <h1 class="title-intro-text">Nordhollow Siege</h1>
+    <p class="title-intro-sub">Le Nord a besoin de vous…</p>
+  </div>
+
+  <!-- Parchemin (prologue) -->
+  <div id="scroll-menu" class="overlay hidden">
+    <div class="menu-frame wide scroll-frame">
+      <h2>📜 Parchemin du Jarl</h2>
+      <div class="scroll-lore">
+        <p><em>« Le dragon <strong>Verminoth</strong> a brûlé Nordhollow. Les guerriers sont tombés un à un.</em></p>
+        <p><em>Le Jarl t'a choisi — <strong>toi seul</strong> pourras l'affronter à la <strong>vague 20</strong>.</em></p>
+        <p><em>Survis, forge ton armure, et défends le Nord. »</em></p>
+      </div>
+      <h3 class="section-label">Choisissez votre style de combat</h3>
+      <div id="combat-mode-choice" class="combat-mode-choice">
+        <button type="button" id="btn-mode-ranged" class="combat-mode-btn selected" data-mode="ranged">
+          <span class="combat-mode-icon">🔫</span>
+          <span class="combat-mode-label">Pistolets</span>
+          <span class="combat-mode-desc">Tir à distance — munitions et rechargement.</span>
+        </button>
+        <button type="button" id="btn-mode-melee" class="combat-mode-btn" data-mode="melee">
+          <span class="combat-mode-icon">⚔️</span>
+          <span class="combat-mode-label">Épées</span>
+          <span class="combat-mode-desc">Combat rapproché — pas de munitions, coups de lame.</span>
+        </button>
+      </div>
+      <h3 class="section-label">Comment combattre</h3>
+      <ul class="tutorial-list">
+        <li><strong>WASD</strong> — Se déplacer</li>
+        <li><strong>Souris</strong> — Viser</li>
+        <li id="scroll-tip-attack"><strong>Clic</strong> — Tirer (headshot ×2,2 !)</li>
+        <li><strong>Shift</strong> — Sprint</li>
+        <li id="scroll-tip-reload"><strong>R</strong> — Recharger</li>
+        <li><strong>Espace</strong> — Pouvoir du personnage (selon votre skin)</li>
+        <li><strong>P / Échap</strong> — Pause · <strong>E</strong> — Armurerie (entre vagues)</li>
+      </ul>
+      <button id="btn-begin-assault" class="btn-primary">Défendre le Nord !</button>
+    </div>
+  </div>
+
+  <!-- Tutoriel (legacy, masqué) -->
+  <div id="tutorial-menu" class="overlay hidden">
+    <div class="menu-frame wide">
+      <h2>📖 Briefing du guerrier</h2>
+      <ul class="tutorial-list">
+        <li><strong>WASD</strong> — Se déplacer</li>
+        <li><strong>Souris</strong> — Viser</li>
+        <li><strong>Clic</strong> — Tirer (visez la tête pour des headshots !)</li>
+        <li><strong>Shift</strong> — Sprint</li>
+        <li><strong>R</strong> — Recharger</li>
+        <li><strong>Espace</strong> — Pouvoir du personnage</li>
+        <li><strong>P / Échap</strong> — Pause</li>
+        <li><strong>E</strong> — Armurerie entre les vagues</li>
+      </ul>
+      <p class="subtitle">Tuez les zombies, survivez aux boss, améliorez votre équipement !</p>
+      <button id="btn-tutorial-start" class="btn-primary">Au combat !</button>
+    </div>
+  </div>
+
+  <!-- Game Over -->
+  <div id="game-over" class="overlay hidden">
+    <div class="menu-frame">
+      <h2>Vous êtes tombé au combat</h2>
+      <p>Vague atteinte : <span id="final-wave">0</span></p>
+      <p>Score : <span id="final-score">0</span></p>
+      <p id="records-beat" class="records-beat hidden">🏆 Nouveau record !</p>
+      <div id="final-records" class="records-panel small"></div>
+      <button id="btn-restart" class="btn-primary">Recommencer</button>
+      <button id="btn-menu" class="btn-secondary">Menu principal</button>
+    </div>
+  </div>
+
+  <!-- Cinématique prologue -->
+  <div id="prologue-cinematic" class="prologue-cinematic hidden" aria-live="polite">
+    <canvas id="prologue-cinematic-canvas"></canvas>
+    <div class="prologue-cinematic-vignette"></div>
+    <p id="prologue-cinematic-sub" class="prologue-cinematic-sub"></p>
+    <button type="button" id="prologue-cinematic-skip" class="prologue-cinematic-skip">Passer (Échap)</button>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
