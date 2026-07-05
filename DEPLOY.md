@@ -41,8 +41,8 @@ En tant qu’utilisateur `nordhollow` (ou votre user) :
 
 ```bash
 cd ~
-git clone <URL_DE_VOTRE_REPO> zombie-fps-dungeon
-cd zombie-fps-dungeon
+git clone <URL_DE_VOTRE_REPO> "Nordhollow Siege"
+cd "Nordhollow Siege"
 ```
 
 Sans git, copiez le dossier du projet via `scp` / SFTP.
@@ -60,7 +60,7 @@ HOST=127.0.0.1 PORT=3458 node server.js
 
 ```bash
 sudo npm install -g pm2
-cd ~/zombie-fps-dungeon
+cd ~/"Nordhollow Siege"
 pm2 start deploy/ecosystem.config.cjs
 pm2 save
 pm2 startup   # exécuter la commande sudo affichée
@@ -158,7 +158,7 @@ new WebSocket(`wss://${location.host}`).onopen = () => console.log('WS OK');
 ## 8. Mises à jour
 
 ```bash
-cd ~/zombie-fps-dungeon
+cd ~/"Nordhollow Siege"
 git pull
 pm2 restart nordhollow
 ```
